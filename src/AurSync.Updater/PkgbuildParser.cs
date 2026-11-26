@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace AurSync.Updater;
@@ -85,6 +86,62 @@ internal static partial class PkgbuildParser
     internal static async Task RefreshPkgMetadataAsync(DirectoryInfo packageDir, CancellationToken cancellationToken)
     {
         await ProcessRunner.RunAsync("updpkgsums", [], packageDir, captureStdout: false, cancellationToken);
+        await WriteSrcinfoAsync(packageDir, cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks the sources against the checksums the PKGBUILD records. Upstream can replace a source under an
+    /// unchanged version (a moved release tag, a re-uploaded asset), which leaves a published package unbuildable.
+    /// Returns makepkg's output when the check fails, null when it passes.
+    /// </summary>
+    internal static async Task<string?> FindSourceMismatchAsync(DirectoryInfo packageDir, CancellationToken cancellationToken)
+    {
+        // Outside the package folder, so a check leaves nothing behind for a later step to pick up.
+        var downloads = Directory.CreateTempSubdirectory("aursync-src-");
+        try
+        {
+            await ProcessRunner.RunAsync("makepkg", ["--verifysource"], packageDir, captureStdout: false, cancellationToken,
+                new Dictionary<string, string> { ["SRCDEST"] = downloads.FullName, ["BUILDDIR"] = downloads.FullName });
+            return null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message;
+        }
+        finally
+        {
+            downloads.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Records the checksums of the current sources and bumps pkgrel, so installed copies see a new package.
+    /// Returns false when the checksums already matched, which means the sources were not what failed.
+    /// </summary>
+    internal static async Task<bool> RefreshChecksumsAsync(DirectoryInfo packageDir, FileInfo pkgbuild, CancellationToken cancellationToken)
+    {
+        var before = await File.ReadAllTextAsync(pkgbuild.FullName, cancellationToken);
+        await ProcessRunner.RunAsync("updpkgsums", [], packageDir, captureStdout: false, cancellationToken);
+        var lines = (await File.ReadAllLinesAsync(pkgbuild.FullName, cancellationToken)).ToList();
+        if (string.Equals(before, await File.ReadAllTextAsync(pkgbuild.FullName, cancellationToken), StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var pkgrel = await ReadAssignmentAsync(pkgbuild, "pkgrel", cancellationToken);
+        if (!int.TryParse(pkgrel, NumberStyles.None, CultureInfo.InvariantCulture, out var release))
+        {
+            throw new InvalidOperationException($"pkgrel '{pkgrel}' is not a whole number");
+        }
+
+        ReplaceAssignment(lines, "pkgrel", (release + 1).ToString(CultureInfo.InvariantCulture));
+        await File.WriteAllTextAsync(pkgbuild.FullName, string.Join('\n', lines) + "\n", cancellationToken);
+        await WriteSrcinfoAsync(packageDir, cancellationToken);
+        return true;
+    }
+
+    private static async Task WriteSrcinfoAsync(DirectoryInfo packageDir, CancellationToken cancellationToken)
+    {
         var srcinfo = await ProcessRunner.RunAsync("makepkg", ["--printsrcinfo"], packageDir, captureStdout: true, cancellationToken);
         await File.WriteAllTextAsync(Path.Combine(packageDir.FullName, ".SRCINFO"), srcinfo, cancellationToken);
     }

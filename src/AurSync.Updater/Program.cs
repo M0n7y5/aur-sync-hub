@@ -181,12 +181,24 @@ internal static class Program
                 throw new InvalidOperationException("PKGBUILD is missing pkgver assignment");
             }
 
+            var drySuffix = options.DryRun ? " (dry-run)" : string.Empty;
             if (string.Equals(currentPkgver, latestPkgver, StringComparison.Ordinal))
             {
-                return PackageResult.Ok(packageName, $"[ok] {packageName}: already up-to-date ({currentPkgver})");
+                var mismatch = await PkgbuildParser.FindSourceMismatchAsync(packageDir, cancellationToken);
+                if (mismatch is null)
+                {
+                    return PackageResult.Ok(packageName, $"[ok] {packageName}: already up-to-date ({currentPkgver})");
+                }
+
+                if (!options.DryRun && !await PkgbuildParser.RefreshChecksumsAsync(packageDir, pkgbuildPath, cancellationToken))
+                {
+                    throw new InvalidOperationException($"sources of {currentPkgver} could not be verified\n{mismatch}");
+                }
+
+                return PackageResult.ChangedPackage(packageName,
+                    $"[refresh] {packageName}: sources of {currentPkgver} changed upstream, checksums updated{drySuffix}");
             }
 
-            var drySuffix = options.DryRun ? " (dry-run)" : string.Empty;
             var updateMessage = $"[update] {packageName}: {currentPkgver} -> {latestPkgver}{drySuffix}";
 
             if (!options.DryRun)

@@ -90,6 +90,7 @@ Exit codes:
 
 ### Runtime notes
 
+- A package already at the latest version still has its sources checked against the recorded checksums (`makepkg --verifysource`). Upstream can move a release tag or re-upload an asset under the same version; the updater then refreshes the checksums, bumps `pkgrel` and publishes the package like an update. Every run therefore downloads the sources of every enabled package.
 - YAML parsing uses YamlDotNet static context generation for AOT compatibility.
 - Local AOT builder: [`scripts/build_updater_aot.sh`](scripts/build_updater_aot.sh).
 - Tests: [`src/AurSync.Updater.Tests/`](src/AurSync.Updater.Tests/) (`dotnet test aur-sync-hub.slnx`).

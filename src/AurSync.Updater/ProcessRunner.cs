@@ -9,7 +9,8 @@ internal static class ProcessRunner
         IEnumerable<string> arguments,
         DirectoryInfo workingDir,
         bool captureStdout,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? environment = null)
     {
         using var process = new Process();
         process.StartInfo = new ProcessStartInfo
@@ -24,6 +25,11 @@ internal static class ProcessRunner
         foreach (var arg in arguments)
         {
             process.StartInfo.ArgumentList.Add(arg);
+        }
+
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        {
+            process.StartInfo.Environment[name] = value;
         }
 
         if (!process.Start())
