@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 
 namespace AurSync.Updater;
@@ -91,14 +92,29 @@ internal static class GitHubReleaseClient
     }
 
     /// <summary>
-    /// Maps an upstream version to a pacman-legal pkgver: hyphens are invalid
-    /// in pkgver, so "1.0.0-rc1" becomes "1.0.0_rc1" (which vercmp correctly
-    /// orders before "1.0.0"). PKGBUILDs reconstruct the tag with
-    /// `_pkgtag="v${pkgver//_/-}"`.
+    /// Maps an upstream version to a pacman-legal pkgver (hyphens are invalid in pkgver).
+    /// A hyphen before a letter is dropped, so "1.0.0-rc1" becomes "1.0.0rc1": vercmp orders
+    /// a letter run glued to a number before the release, but "1.0.0_rc1" after "1.0.0".
+    /// Any other hyphen becomes '_' so two numbers never merge ("1.2-3" becomes "1.2_3").
+    /// Everything else, '.' and '+' included, is kept. PKGBUILDs reconstruct a tag of the
+    /// form X.Y.Z[-pre] with `_pkgtag="v${pkgver/[[:alpha:]]/-&}"`.
     /// </summary>
     internal static string NormalizeVersion(string version)
     {
-        return version.Replace('-', '_');
+        var normalized = new StringBuilder(version.Length);
+        for (var i = 0; i < version.Length; i++)
+        {
+            if (version[i] != '-')
+            {
+                normalized.Append(version[i]);
+            }
+            else if (i + 1 >= version.Length || !char.IsAsciiLetter(version[i + 1]))
+            {
+                normalized.Append('_');
+            }
+        }
+
+        return normalized.ToString();
     }
 
     internal static string StripPrefix(string tag, string prefix)

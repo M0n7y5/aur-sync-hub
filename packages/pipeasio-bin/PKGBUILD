@@ -5,8 +5,8 @@ pkgname=pipeasio-bin
 _pkgname=pipeasio
 pkgver=1.10.0
 pkgrel=1
-# Upstream tags use semver prerelease hyphens (v1.0.0-rc1); pkgver maps '-' to '_'.
-_pkgtag="v${pkgver//_/-}"
+# Upstream tags use semver prerelease hyphens (v1.0.0-rc1). pkgver drops the one before the label (1.0.0rc1).
+_pkgtag="v${pkgver/[[:alpha:]]/-&}"
 pkgdesc='PipeWire-native ASIO driver for Wine, with a Qt install and settings manager (prebuilt)'
 arch=('x86_64')
 url='https://github.com/M0n7y5/pipeasio'

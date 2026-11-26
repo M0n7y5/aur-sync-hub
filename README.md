@@ -52,7 +52,7 @@ verify_commands:
 | `isEnabled` | no | Defaults to `true`. Set `false` to skip checks and updates. |
 | `verify_commands` | no | Commands run by the [verify workflow](.github/workflows/verify-package-install.yml) after package installation. |
 
-Versions are normalized to pacman-legal `pkgver`s: hyphens become underscores (tag `v1.0.0-rc1` -> `pkgver=1.0.0_rc1`). PKGBUILDs that need the original tag reconstruct it with `_pkgtag="v${pkgver//_/-}"`.
+Versions are normalized to pacman-legal `pkgver`s so that a prerelease sorts below its release under `vercmp`: a hyphen before a letter is dropped (tag `v1.0.0-rc1` -> `pkgver=1.0.0rc1`, below `1.0.0`), any other hyphen becomes an underscore (`v1.2-3` -> `1.2_3`), and everything else is kept. An underscore before the label would sort the prerelease above the release (`1.0.0_rc1` > `1.0.0`). PKGBUILDs that need an original tag of the form `vX.Y.Z[-pre]` reconstruct it with `_pkgtag="v${pkgver/[[:alpha:]]/-&}"` (bash 5.2 or later, where `&` inserts the matched letter).
 
 Disable example:
 
