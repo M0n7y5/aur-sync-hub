@@ -23,8 +23,10 @@ RUN dotnet publish src/AurSync.Updater/AurSync.Updater.csproj \
 
 FROM archlinux:latest AS runtime-core
 
+# openssl-3: Arch ships OpenSSL 4, and the .NET 10 runtime compiled into the updater loads libssl.so.3 at most.
 RUN pacman -Sy --noconfirm --needed \
-      pacman-contrib && \
+      pacman-contrib \
+      openssl-3 && \
     rm -rf /var/cache/pacman/pkg/*
 
 COPY --from=build /out/aur-sync-updater /usr/local/bin/aur-sync-updater
