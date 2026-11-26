@@ -149,3 +149,4 @@ If `PKGBUILD` is missing, the updater skips that package.
 | [`plasticity-bin`](packages/plasticity-bin/) | [aur/plasticity-bin](https://aur.archlinux.org/packages/plasticity-bin) | [nkallen/plasticity](https://github.com/nkallen/plasticity) | `v` |
 | [`pipeasio`](packages/pipeasio/) | [aur/pipeasio](https://aur.archlinux.org/packages/pipeasio) | [M0n7y5/pipeasio](https://github.com/M0n7y5/pipeasio) | `v` (prereleases allowed) |
 | [`onedev-tod`](packages/onedev-tod/) | [aur/onedev-tod](https://aur.archlinux.org/packages/onedev-tod) | [theonedev/tod](https://github.com/theonedev/tod) | `v` |
+| [`vds-mango`](packages/vds-mango/) | [aur/vds-mango](https://aur.archlinux.org/packages/vds-mango) | [M0n7y5/vds-mango](https://github.com/M0n7y5/vds-mango) | none (prereleases allowed) |
