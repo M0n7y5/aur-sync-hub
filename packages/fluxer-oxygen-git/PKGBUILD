@@ -14,14 +14,9 @@ license=(
   'AGPL-3.0-only'
   'LicenseRef-Fluxer-AppStore-Exception'
 )
-# Linked libraries (readelf NEEDED of the bundle, mapped with pacman -Qo):
-# wpewebkit and mpv are what the web view and media_kit link through
-# pkg-config; libsoup3 is linked by the web view plugin itself.
-# Run time only: bubblewrap and xdg-dbus-proxy start the web view's sandbox
-# (the app disables the web view without them); the GStreamer plugin packages
-# play web view media, gst-plugins-bad carrying opusparse for Opus over MSE;
-# libpulse also provides parecord and pactl, and ffmpeg (through mpv) encodes,
-# for voice message recording (record_linux).
+# Run time only: bubblewrap and xdg-dbus-proxy run the web view's sandbox; the
+# gst-plugins-* packages play web view media (gst-plugins-bad has opusparse).
+# libpulse also ships parecord and pactl, which voice messages spawn.
 depends=(
   'at-spi2-core'
   'bubblewrap'
@@ -89,8 +84,7 @@ sha256sums=('SKIP'
             'SKIP'
             '6ea2d806fd57269ae783e6788e2a81fc26eaad782f1e0d0ff38623bb765ff9f5')
 
-# Flutter, pub, rustup and cargo keep their state in $HOME; pointing it into
-# $srcdir keeps the builder's home untouched.
+# Flutter, pub, rustup and cargo write under $HOME; keep that inside $srcdir.
 _buildenv() {
   export HOME="$srcdir/.home"
   export XDG_CONFIG_HOME="$HOME/.config"
@@ -116,8 +110,7 @@ prepare() {
   dart --disable-analytics
 }
 
-# The pubspec version plus the commit count on canary, which only grows while
-# the branch moves forward; the short hash names the commit.
+# canary has no release tags: the pubspec version, then the commit count for ordering.
 pkgver() {
   cd flutter_client || return
   local _ver
