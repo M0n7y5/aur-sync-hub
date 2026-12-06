@@ -4,8 +4,8 @@
 pkgname=fluxer-oxygen-git
 _pkgname=fluxer-oxygen-canary
 _appid=com.fluxer.oxygen.canary
-_flutterver=3.50.0
-pkgver=2026.12.100.r3955.g944e8c8
+_flutterver=3.50.2
+pkgver=2026.12.100.r3963.g0de8251
 pkgrel=1
 pkgdesc='Fluxer Oxygen, the Flutter desktop client for Fluxer (canary branch, built against system WebKit and mpv)'
 arch=('x86_64')
@@ -16,11 +16,13 @@ license=(
 )
 # Run time only: bubblewrap and xdg-dbus-proxy run the web view's sandbox; the
 # gst-plugins-* packages play web view media (gst-plugins-bad has opusparse).
-# libpulse also ships parecord and pactl, which voice messages spawn.
+# libpulse also ships parecord and pactl, which voice messages spawn; ffmpeg
+# encodes their file-capture fallback.
 depends=(
   'at-spi2-core'
   'bubblewrap'
   'cairo'
+  'ffmpeg'
   'fontconfig'
   'glib2'
   'glibc'
@@ -61,7 +63,6 @@ makedepends=(
   'git'
   'jq'
   'ninja'
-  'patchelf'
   'pkgconf'
   'rustup'
   'unzip'
@@ -71,8 +72,6 @@ conflicts=(
   "${_pkgname}"
   "${_pkgname}-bin"
 )
-# !strip: libapp.so is the Dart AOT snapshot.
-options=('!strip' '!debug')
 source=(
   'flutter_client::git+https://github.com/fluxerapp/flutter_client.git#branch=canary'
   'dart_sdk::git+https://github.com/fluxerapp/dart_sdk.git'
@@ -82,7 +81,7 @@ source=(
 sha256sums=('SKIP'
             'SKIP'
             'SKIP'
-            '6ea2d806fd57269ae783e6788e2a81fc26eaad782f1e0d0ff38623bb765ff9f5')
+            '7a625ddf6a3370342e36e9a8b81092150f02455457ba81a17286e1ad0fd71462')
 
 # Flutter, pub, rustup and cargo write under $HOME; keep that inside $srcdir.
 _buildenv() {
@@ -140,19 +139,6 @@ package() {
 
   install -d "$_dest"
   cp -a "$_bundle/." "$_dest/"
-  # The web view plugin copies the system libWPEWebKit next to itself under its
-  # full version name. Nothing loads that copy (the plugin needs the .so.1
-  # soname), so the system library is used and the copy is dropped.
-  rm -f "$_dest"/lib/libWPEWebKit-2.0.so*
-  # Plugins keep build-tree RUNPATHs (flutter/ephemeral, the libwebrtc
-  # download); everything they load is in lib/ or on the system.
-  local _elf
-  for _elf in "$_dest"/lib/*.so; do
-    if readelf -d "$_elf" | grep -q "R.*PATH.*$srcdir"; then
-      # shellcheck disable=SC2016
-      patchelf --set-rpath '$ORIGIN' "$_elf"
-    fi
-  done
 
   install -d "$pkgdir/usr/bin"
   ln -s "/usr/lib/$_pkgname/fluxer_oxygen" "$pkgdir/usr/bin/$_pkgname"
